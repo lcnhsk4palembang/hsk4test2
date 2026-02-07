@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HSK4 Word Ordering - 40 Questions</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&amp;family=Noto+Sans+SC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    * {
+      font-family: 'Noto Sans SC', sans-serif;
+    }
+    
+    .game-title {
+      font-family: 'Orbitron', sans-serif;
+    }
+    
+    .ml-gradient {
+      background: linear-gradient(135deg, #1a0a2e 0%, #16213e 30%, #0f3460 60%, #1a1a2e 100%);
+    }
+    
+    .hero-glow {
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.3), 0 0 60px rgba(138, 43, 226, 0.2);
+    }
+    
+    .word-card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.05) 100%);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(0, 212, 255, 0.4);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: grab;
+      user-select: none;
+    }
+    
+    .word-card:hover {
+      transform: translateY(-4px) scale(1.05);
+      border-color: #00d4ff;
+      box-shadow: 0 8px 25px rgba(0, 212, 255, 0.4);
+    }
+    
+    .word-card:active {
+      cursor: grabbing;
+      transform: scale(1.1);
+    }
+    
+    .word-card.dragging {
+      opacity: 0.7;
+      transform: scale(1.15) rotate(2deg);
+      z-index: 1000;
+    }
+    
+    .drop-zone {
+      background: linear-gradient(145deg, rgba(138, 43, 226, 0.1) 0%, rgba(0, 212, 255, 0.1) 100%);
+      border: 3px dashed rgba(0, 212, 255, 0.5);
+      transition: all 0.3s ease;
+    }
+    
+    .drop-zone.drag-over {
+      background: linear-gradient(145deg, rgba(0, 212, 255, 0.2) 0%, rgba(138, 43, 226, 0.2) 100%);
+      border-color: #00d4ff;
+      box-shadow: inset 0 0 30px rgba(0, 212, 255, 0.3);
+    }
+    
+    .placed-word {
+      background: linear-gradient(145deg, rgba(0, 212, 255, 0.3) 0%, rgba(138, 43, 226, 0.3) 100%);
+      border: 2px solid #00d4ff;
+    }
+    
+    .btn-ml {
+      background: linear-gradient(145deg, #8a2be2 0%, #00d4ff 100%);
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .btn-ml:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(138, 43, 226, 0.5);
+    }
+    
+    .btn-ml:active {
+      transform: translateY(0);
+    }
+    
+    .btn-secondary {
+      background: linear-gradient(145deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+      border: 2px solid rgba(0, 212, 255, 0.5);
+    }
+    
+    .btn-secondary:hover {
+      border-color: #00d4ff;
+      background: linear-gradient(145deg, rgba(0, 212, 255, 0.2) 0%, rgba(138, 43, 226, 0.2) 100%);
+    }
+    
+    .correct-animation {
+      animation: correctPulse 0.6s ease-out;
+    }
+    
+    @keyframes correctPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); box-shadow: 0 0 40px rgba(0, 255, 136, 0.8); }
+      100% { transform: scale(1); }
+    }
+    
+    .wrong-animation {
+      animation: wrongShake 0.5s ease-out;
+    }
+    
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-10px); }
+      80% { transform: translateX(10px); }
+    }
+    
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+      animation: confettiFall 3s ease-out forwards;
+    }
+    
+    @keyframes confettiFall {
+      0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+    
+    .hero-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 3px solid #00d4ff;
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+    }
+    
+    .progress-bar {
+      background: linear-gradient(90deg, #8a2be2 0%, #00d4ff 100%);
+      transition: width 0.5s ease;
+    }
+    
+    .arena-pattern {
+      background-image: 
+        radial-gradient(circle at 20% 80%, rgba(138, 43, 226, 0.3) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(0, 212, 255, 0.3) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(255, 215, 0, 0.1) 0%, transparent 70%);
+    }
+    
+    .floating {
+      animation: float 3s ease-in-out infinite;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full ml-gradient arena-pattern overflow-auto">
+  <div id="app" class="min-h-full w-full flex flex-col p-4 md:p-6"><!-- Header -->
+   <header class="text-center mb-6">
+    <div class="flex justify-center items-center gap-3 mb-2">
+     <svg class="hero-icon floating" viewbox="0 0 100 100"><defs>
+       <lineargradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#8a2be2" />
+        <stop offset="100%" style="stop-color:#00d4ff" />
+       </lineargradient>
+      </defs> <circle cx="50" cy="50" r="45" fill="url(#heroGrad)" opacity="0.3" /> <path d="M50 20 L60 40 L80 45 L65 60 L70 80 L50 70 L30 80 L35 60 L20 45 L40 40 Z" fill="url(#heroGrad)" /> <circle cx="50" cy="50" r="15" fill="#fff" opacity="0.9" />
+     </svg>
+     <h1 id="mainTitle" class="game-title text-2xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-cyan-400 to-purple-400">HSK4 排序题</h1>
+     <svg class="hero-icon floating" style="animation-delay: -1.5s" viewbox="0 0 100 100"><defs>
+       <lineargradient id="heroGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#00d4ff" />
+        <stop offset="100%" style="stop-color:#8a2be2" />
+       </lineargradient>
+      </defs> <circle cx="50" cy="50" r="45" fill="url(#heroGrad2)" opacity="0.3" /> <polygon points="50,15 61,40 90,40 67,58 76,88 50,70 24,88 33,58 10,40 39,40" fill="url(#heroGrad2)" transform="scale(0.8) translate(12, 12)" />
+     </svg>
+    </div>
+    <p id="subtitle" class="text-cyan-300 text-sm md:text-base">Hanzi Only Edition 📖</p>
+   </header><!-- Progress -->
+   <div class="w-full max-w-2xl mx-auto mb-6">
+    <div class="flex justify-between items-center mb-2"><span class="text-cyan-300 text-sm">进度 Progress</span> <span id="progressText" class="text-cyan-300 text-sm font-bold">1 / 40</span>
+    </div>
+    <div class="h-3 bg-gray-800 rounded-full overflow-hidden border border-cyan-500/30">
+     <div id="progressBar" class="progress-bar h-full rounded-full" style="width: 2.5%"></div>
+    </div>
+   </div><!-- Question Card -->
+   <div class="w-full max-w-2xl mx-auto flex-1 flex flex-col">
+    <div class="hero-glow rounded-2xl p-6 bg-gray-900/80 backdrop-blur-sm border border-cyan-500/30 mb-6">
+     <p id="instruction" class="text-center text-white/90 mb-4 text-base md:text-lg">📝 将下列词语排列成正确的句子</p>
+     <p class="text-center text-cyan-400/80 text-sm mb-6">Arrange the words to form a correct sentence</p><!-- Words Pool -->
+     <div id="wordPool" class="flex flex-wrap justify-center gap-3 min-h-24 p-4 rounded-xl bg-gray-800/50 border border-purple-500/30 mb-6">
+     </div><!-- Drop Zone -->
+     <div class="text-center mb-4"><span class="text-cyan-300 text-sm">⬇️ 拖动到这里 Drag here ⬇️</span>
+     </div>
+     <div id="dropZone" class="drop-zone flex flex-wrap justify-center gap-3 min-h-24 p-4 rounded-xl"><span id="dropHint" class="text-white/40 self-center">将词语拖到这里...</span>
+     </div>
+    </div><!-- Hint Section -->
+    <div id="hintBox" class="hidden w-full max-w-2xl mx-auto mb-4 p-4 rounded-xl bg-yellow-500/20 border border-yellow-500/50">
+     <p class="text-yellow-300 text-center"><span class="font-bold">💡 提示 Hint:</span> <span id="hintText"></span></p>
+    </div><!-- Feedback -->
+    <div id="feedback" class="hidden w-full max-w-2xl mx-auto mb-4 p-4 rounded-xl text-center text-lg font-bold">
+    </div><!-- Buttons -->
+    <div class="flex flex-wrap justify-center gap-4 mt-auto pb-6"><button id="hintBtn" class="btn-secondary px-6 py-3 rounded-xl text-cyan-300 font-bold flex items-center gap-2"> <span>💡</span> 提示 Hint </button> <button id="checkBtn" class="btn-ml px-8 py-3 rounded-xl text-white font-bold flex items-center gap-2"> <span>✓</span> 检查 Check </button> <button id="resetBtn" class="btn-secondary px-6 py-3 rounded-xl text-cyan-300 font-bold flex items-center gap-2"> <span>↺</span> 重置 Reset </button> <button id="nextBtn" class="btn-ml px-8 py-3 rounded-xl text-white font-bold flex items-center gap-2 hidden"> <span>⏭️</span> 下一题 Next </button>
+    </div><!-- Score -->
+    <div class="text-center pb-4"><span class="text-cyan-300">得分 Score: </span> <span id="score" class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-400">0</span>
+    </div>
+   </div>
+  </div>
+  <script>
+    const questions = [
+      { words: ["的", "配合", "的", "团队", "是", "重要", "非常"], answer: ["团队", "的", "配合", "是", "非常", "重要", "的"], correctAnswer: "团队的配合是非常重要的", hint: "主语 + 的 + 名词 + 是 + 程度副词 + 形容词 + 的" },
+      { words: ["选择", "根据", "英雄", "应该", "阵容", "不同的", "我们"], answer: ["我们", "应该", "根据", "不同的", "英雄", "选择", "阵容"], correctAnswer: "我们应该根据不同的英雄选择阵容", hint: "主语 + 应该 + 介词 + 形容词 + 名词 + 动词 + 宾语" },
+      { words: ["可以", "比赛", "经验", "积累", "通过", "我们", "很多"], answer: ["我们", "可以", "通过", "很多", "比赛", "积累", "经验"], correctAnswer: "我们可以通过很多比赛积累经验", hint: "主语 + 可以 + 介词 + 数词 + 名词 + 动词 + 宾语" },
+      { words: ["需要", "提高", "不断", "技巧", "我们的", "练习"], answer: ["我们的", "技巧", "需要", "不断", "练习", "提高"], correctAnswer: "我们的技巧需要不断练习提高", hint: "名词短语 + 动词 + 副词 + 动词 + 动词" },
+      { words: ["在", "沟通", "游戏", "非常", "中", "重要", "的"], answer: ["在", "游戏", "中", "沟通", "是", "非常", "重要", "的"], correctAnswer: "在游戏中沟通是非常重要的", hint: "介词短语 + 名词 + 是 + 程度副词 + 形容词" },
+      { words: ["是", "赢得", "我们的", "比赛", "目标"], answer: ["赢得", "比赛", "是", "我们的", "目标"], correctAnswer: "赢得比赛是我们的目标", hint: "动词 + 宾语 + 是 + 名词短语" },
+      { words: ["抓住", "机会", "我们", "必须", "每一个"], answer: ["我们", "必须", "抓住", "每一个", "机会"], correctAnswer: "我们必须抓住每一个机会", hint: "主语 + 必须 + 动词 + 数词 + 名词" },
+      { words: ["从", "失败", "学习", "我们", "应该", "中"], answer: ["我们", "应该", "从", "失败", "中", "学习"], correctAnswer: "我们应该从失败中学习", hint: "主语 + 应该 + 介词短语 + 动词" },
+      { words: ["对", "自己", "必须", "我们", "有", "自信"], answer: ["我们", "必须", "对", "自己", "有", "自信"], correctAnswer: "我们必须对自己有自信", hint: "主语 + 必须 + 介词短语 + 动词 + 宾语" },
+      { words: ["遵守", "纪律", "我们", "必须", "团队", "的"], answer: ["我们", "必须", "遵守", "团队", "的", "纪律"], correctAnswer: "我们必须遵守团队的纪律", hint: "主语 + 必须 + 动词 + 名词短语" },
+      { words: ["有", "团队", "我们", "应该", "合作", "精神"], answer: ["我们", "应该", "有", "团队", "合作", "精神"], correctAnswer: "我们应该有团队合作精神", hint: "主语 + 应该 + 动词 + 名词短语" },
+      { words: ["为", "团队", "牺牲", "我们", "愿意", "做出"], answer: ["我们", "愿意", "为", "团队", "做出", "牺牲"], correctAnswer: "我们愿意为团队做出牺牲", hint: "主语 + 愿意 + 介词短语 + 动词 + 宾语" },
+      { words: ["承担", "责任", "我们", "必须", "自己", "的"], answer: ["我们", "必须", "承担", "自己", "的", "责任"], correctAnswer: "我们必须承担自己的责任", hint: "主语 + 必须 + 动词 + 名词短语" },
+      { words: ["保持", "冷静", "我们", "必须", "情绪", "的"], answer: ["我们", "必须", "保持", "情绪", "的", "冷静"], correctAnswer: "我们必须保持情绪的冷静", hint: "主语 + 必须 + 动词 + 名词短语" },
+      { words: ["适应", "变化", "我们", "必须", "快速", "的"], answer: ["我们", "必须", "快速", "适应", "变化"], correctAnswer: "我们必须快速适应变化", hint: "主语 + 必须 + 副词 + 动词 + 宾语" },
+      { words: ["分析", "比赛", "我们", "必须", "认真", "的"], answer: ["我们", "必须", "认真", "分析", "比赛"], correctAnswer: "我们必须认真分析比赛", hint: "主语 + 必须 + 副词 + 动词 + 宾语" },
+      { words: ["制定", "计划", "我们", "必须", "详细", "的"], answer: ["我们", "必须", "制定", "详细", "的", "计划"], correctAnswer: "我们必须制定详细的计划", hint: "主语 + 必须 + 动词 + 形容词 + 的 + 宾语" },
+      { words: ["评估", "表现", "我们", "必须", "定期", "的"], answer: ["我们", "必须", "定期", "评估", "表现"], correctAnswer: "我们必须定期评估表现", hint: "主语 + 必须 + 副词 + 动词 + 宾语" },
+      { words: ["提高", "水平", "我们", "必须", "不断", "的"], answer: ["我们", "必须", "不断", "提高", "水平"], correctAnswer: "我们必须不断提高水平", hint: "主语 + 必须 + 副词 + 动词 + 宾语" },
+      { words: ["做好", "准备", "我们", "必须", "充分", "的"], answer: ["我们", "必须", "做好", "充分", "的", "准备"], correctAnswer: "我们必须做好充分的准备", hint: "主语 + 必须 + 动词 + 形容词 + 的 + 宾语" },
+      { words: ["尊重", "对手", "我们", "必须", "每一个"], answer: ["我们", "必须", "尊重", "每一个", "对手"], correctAnswer: "我们必须尊重每一个对手", hint: "主语 + 必须 + 动词 + 数词 + 宾语" },
+      { words: ["学习", "经验", "我们", "必须", "不断", "的"], answer: ["我们", "必须", "不断", "学习", "经验"], correctAnswer: "我们必须不断学习经验", hint: "主语 + 必须 + 副词 + 动词 + 宾语" },
+      { words: ["思考", "问题", "我们", "必须", "深入", "的"], answer: ["我们", "必须", "深入", "思考", "问题"], correctAnswer: "我们必须深入思考问题", hint: "主语 + 必须 + 副词 + 动词 + 宾语" },
+      { words: ["创造", "方法", "我们", "必须", "新", "的"], answer: ["我们", "必须", "创造", "新", "的", "方法"], correctAnswer: "我们必须创造新的方法", hint: "主语 + 必须 + 动词 + 形容词 + 的 + 宾语" },
+      { words: ["有", "勇气", "我们", "必须", "面对", "困难"], answer: ["我们", "必须", "有", "勇气", "面对", "困难"], correctAnswer: "我们必须有勇气面对困难", hint: "主语 + 必须 + 动词 + 宾语 + 动词 + 宾语" },
+      { words: ["有", "耐心", "我们", "必须", "坚持", "下去"], answer: ["我们", "必须", "有", "耐心", "坚持", "下去"], correctAnswer: "我们必须有耐心坚持下去", hint: "主语 + 必须 + 动词 + 宾语 + 动词 + 补语" },
+      { words: ["细心", "处理", "我们", "必须", "每一个", "细节"], answer: ["我们", "必须", "细心", "处理", "每一个", "细节"], correctAnswer: "我们必须细心处理每一个细节", hint: "主语 + 必须 + 副词 + 动词 + 数词 + 宾语" },
+      { words: ["友善", "对待", "我们", "必须", "每一个", "队友"], answer: ["我们", "必须", "友善", "对待", "每一个", "队友"], correctAnswer: "我们必须友善对待每一个队友", hint: "主语 + 必须 + 副词 + 动词 + 数词 + 宾语" },
+      { words: ["公平", "对待", "我们", "必须", "每一个", "对手"], answer: ["我们", "必须", "公平", "对待", "每一个", "对手"], correctAnswer: "我们必须公平对待每一个对手", hint: "主语 + 必须 + 副词 + 动词 + 数词 + 宾语" },
+      { words: ["信任", "队友", "我们", "必须", "互相"], answer: ["我们", "必须", "互相", "信任", "队友"], correctAnswer: "我们必须互相信任队友", hint: "主语 + 必须 + 副词 + 动词 + 宾语" },
+      { words: ["享受", "游戏", "我们", "应该", "的", "快乐"], answer: ["我们", "应该", "享受", "游戏", "的", "快乐"], correctAnswer: "我们应该享受游戏的快乐", hint: "主语 + 应该 + 动词 + 名词短语" },
+      { words: ["保持", "健康", "我们", "应该", "身体", "的"], answer: ["我们", "应该", "保持", "身体", "的", "健康"], correctAnswer: "我们应该保持身体的健康", hint: "主语 + 应该 + 动词 + 名词短语" },
+      { words: ["平衡", "游戏", "我们", "应该", "生活", "和"], answer: ["我们", "应该", "平衡", "生活", "和", "游戏"], correctAnswer: "我们应该平衡生活和游戏", hint: "主语 + 应该 + 动词 + 名词 + 和 + 名词" },
+      { words: ["关心", "家庭", "我们", "应该", "爱护", "和"], answer: ["我们", "应该", "爱护", "和", "关心", "家庭"], correctAnswer: "我们应该爱护和关心家庭", hint: "主语 + 应该 + 动词 + 和 + 动词 + 宾语" },
+      { words: ["珍惜", "朋友", "我们", "应该", "友谊", "的"], answer: ["我们", "应该", "珍惜", "友谊", "的", "朋友"], correctAnswer: "我们应该珍惜友谊的朋友", hint: "主语 + 应该 + 动词 + 名词短语" },
+      { words: ["安排", "时间", "我们", "应该", "合理", "的"], answer: ["我们", "应该", "合理", "安排", "时间"], correctAnswer: "我们应该合理安排时间", hint: "主语 + 应该 + 副词 + 动词 + 宾语" },
+      { words: ["管理", "钱", "我们", "应该", "好好", "的"], answer: ["我们", "应该", "好好", "管理", "钱"], correctAnswer: "我们应该好好管理钱", hint: "主语 + 应该 + 副词 + 动词 + 宾语" },
+      { words: ["计划", "未来", "我们", "应该", "好好", "的"], answer: ["我们", "应该", "好好", "计划", "未来"], correctAnswer: "我们应该好好计划未来", hint: "主语 + 应该 + 副词 + 动词 + 宾语" },
+      { words: ["追求", "梦想", "我们", "应该", "勇敢", "地"], answer: ["我们", "应该", "勇敢", "地", "追求", "梦想"], correctAnswer: "我们应该勇敢地追求梦想", hint: "主语 + 应该 + 副词 + 副词 + 动词 + 宾语" },
+      { words: ["找到", "幸福", "我们", "应该", "真正", "的"], answer: ["我们", "应该", "找到", "真正", "的", "幸福"], correctAnswer: "我们应该找到真正的幸福", hint: "主语 + 应该 + 动词 + 形容词 + 的 + 宾语" }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let placedWords = [];
+    let draggedElement = null;
+
+    const defaultConfig = {
+      main_title: "HSK4 排序题",
+      instruction_text: "将下列词语排列成正确的句子"
+    };
+
+    let config = { ...defaultConfig };
+
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    function createWordCard(word, index) {
+      const card = document.createElement('div');
+      card.className = 'word-card px-4 py-3 rounded-xl text-white font-medium text-center';
+      card.dataset.word = word;
+      card.dataset.index = index;
+      card.draggable = true;
+      card.innerHTML = `<div class="text-lg md:text-xl">${word}</div>`;
+      
+      card.addEventListener('dragstart', handleDragStart);
+      card.addEventListener('dragend', handleDragEnd);
+      card.addEventListener('touchstart', handleTouchStart, { passive: false });
+      card.addEventListener('touchmove', handleTouchMove, { passive: false });
+      card.addEventListener('touchend', handleTouchEnd);
+      
+      return card;
+    }
+
+    function handleDragStart(e) {
+      draggedElement = e.target.closest('.word-card');
+      draggedElement.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function handleDragEnd(e) {
+      if (draggedElement) {
+        draggedElement.classList.remove('dragging');
+        draggedElement = null;
+      }
+    }
+
+    let touchClone = null;
+
+    function handleTouchStart(e) {
+      e.preventDefault();
+      const touch = e.touches[0];
+      draggedElement = e.target.closest('.word-card');
+      
+      touchClone = draggedElement.cloneNode(true);
+      touchClone.style.position = 'fixed';
+      touchClone.style.pointerEvents = 'none';
+      touchClone.style.zIndex = '9999';
+      touchClone.style.opacity = '0.9';
+      touchClone.style.transform = 'scale(1.1)';
+      document.body.appendChild(touchClone);
+      
+      updateTouchClonePosition(touch);
+      draggedElement.style.opacity = '0.3';
+    }
+
+    function handleTouchMove(e) {
+      e.preventDefault();
+      if (touchClone) {
+        const touch = e.touches[0];
+        updateTouchClonePosition(touch);
+        
+        const dropZone = document.getElementById('dropZone');
+        const dropRect = dropZone.getBoundingClientRect();
+        
+        if (isPointInRect(touch.clientX, touch.clientY, dropRect)) {
+          dropZone.classList.add('drag-over');
+        } else {
+          dropZone.classList.remove('drag-over');
+        }
+      }
+    }
+
+    function handleTouchEnd(e) {
+      if (touchClone && draggedElement) {
+        const touch = e.changedTouches[0];
+        const dropZone = document.getElementById('dropZone');
+        const wordPool = document.getElementById('wordPool');
+        const dropRect = dropZone.getBoundingClientRect();
+        const poolRect = wordPool.getBoundingClientRect();
+        
+        if (isPointInRect(touch.clientX, touch.clientY, dropRect)) {
+          moveToDropZone(draggedElement);
+        } else if (isPointInRect(touch.clientX, touch.clientY, poolRect)) {
+          moveToPool(draggedElement);
+        }
+        
+        dropZone.classList.remove('drag-over');
+        document.body.removeChild(touchClone);
+        touchClone = null;
+        draggedElement.style.opacity = '1';
+        draggedElement = null;
+      }
+    }
+
+    function updateTouchClonePosition(touch) {
+      if (touchClone) {
+        touchClone.style.left = (touch.clientX - 50) + 'px';
+        touchClone.style.top = (touch.clientY - 30) + 'px';
+      }
+    }
+
+    function isPointInRect(x, y, rect) {
+      return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+    }
+
+    function moveToDropZone(card) {
+      const dropZone = document.getElementById('dropZone');
+      const hint = document.getElementById('dropHint');
+      if (hint && card.parentElement.id === 'wordPool') {
+        hint.style.display = 'none';
+        card.classList.add('placed-word');
+        dropZone.appendChild(card);
+        placedWords.push(card.dataset.word);
+      }
+    }
+
+    function moveToPool(card) {
+      const wordPool = document.getElementById('wordPool');
+      const dropZone = document.getElementById('dropZone');
+      
+      if (card.parentElement.id === 'dropZone') {
+        card.classList.remove('placed-word');
+        wordPool.appendChild(card);
+        placedWords = placedWords.filter(w => w !== card.dataset.word);
+        
+        if (dropZone.querySelectorAll('.word-card').length === 0) {
+          document.getElementById('dropHint').style.display = 'block';
+        }
+      }
+    }
+
+    function setupDropZone() {
+      const dropZone = document.getElementById('dropZone');
+      const wordPool = document.getElementById('wordPool');
+      
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+      });
+      
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('drag-over');
+      });
+      
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        if (draggedElement) {
+          moveToDropZone(draggedElement);
+        }
+      });
+      
+      wordPool.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+      
+      wordPool.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (draggedElement) {
+          moveToPool(draggedElement);
+        }
+      });
+    }
+
+    function loadQuestion() {
+      const question = questions[currentQuestion];
+      const wordPool = document.getElementById('wordPool');
+      const dropZone = document.getElementById('dropZone');
+      const dropHint = document.getElementById('dropHint');
+      
+      wordPool.innerHTML = '';
+      dropZone.innerHTML = '';
+      dropZone.appendChild(dropHint);
+      dropHint.style.display = 'block';
+      placedWords = [];
+      
+      const shuffledIndices = shuffleArray([...Array(question.words.length).keys()]);
+      shuffledIndices.forEach((origIndex, newIndex) => {
+        const card = createWordCard(question.words[origIndex], newIndex);
+        wordPool.appendChild(card);
+      });
+      
+      document.getElementById('progressText').textContent = `${currentQuestion + 1} / ${questions.length}`;
+      document.getElementById('progressBar').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+      
+      document.getElementById('feedback').classList.add('hidden');
+      document.getElementById('hintBox').classList.add('hidden');
+      document.getElementById('nextBtn').classList.add('hidden');
+      document.getElementById('checkBtn').classList.remove('hidden');
+    }
+
+    function checkAnswer() {
+      const dropZone = document.getElementById('dropZone');
+      const cards = dropZone.querySelectorAll('.word-card');
+      const question = questions[currentQuestion];
+      
+      if (cards.length === 0) {
+        showFeedback('请先拖动词语到答案区域！', false);
+        return;
+      }
+      
+      const userAnswer = Array.from(cards).map(c => c.dataset.word).join('');
+      const correctAnswer = question.correctAnswer;
+      
+      if (userAnswer === correctAnswer) {
+        score += 10;
+        document.getElementById('score').textContent = score;
+        showFeedback('🎉 正确！+10分', true);
+        createConfetti();
+        
+        dropZone.classList.add('correct-animation');
+        setTimeout(() => dropZone.classList.remove('correct-animation'), 600);
+        
+        document.getElementById('checkBtn').classList.add('hidden');
+        document.getElementById('nextBtn').classList.remove('hidden');
+      } else {
+        showFeedback('❌ 再试一次！', false);
+        dropZone.classList.add('wrong-animation');
+        setTimeout(() => dropZone.classList.remove('wrong-animation'), 500);
+      }
+    }
+
+    function showFeedback(message, isCorrect) {
+      const feedback = document.getElementById('feedback');
+      feedback.textContent = message;
+      feedback.classList.remove('hidden', 'bg-green-500/30', 'bg-red-500/30', 'text-green-300', 'text-red-300');
+      feedback.classList.add(isCorrect ? 'bg-green-500/30 text-green-300' : 'bg-red-500/30 text-red-300');
+    }
+
+    function showHint() {
+      const question = questions[currentQuestion];
+      const hintBox = document.getElementById('hintBox');
+      document.getElementById('hintText').textContent = question.hint;
+      hintBox.classList.remove('hidden');
+    }
+
+    function resetQuestion() {
+      loadQuestion();
+    }
+
+    function nextQuestion() {
+      currentQuestion++;
+      if (currentQuestion >= questions.length) {
+        showFinalScore();
+      } else {
+        loadQuestion();
+      }
+    }
+
+    function showFinalScore() {
+      const app = document.getElementById('app');
+      const maxScore = questions.length * 10;
+      const percentage = (score / maxScore) * 100;
+      
+      let rank, emoji, message;
+      if (percentage >= 90) {
+        rank = '大师级';
+        emoji = '👑';
+        message = '你是真正的HSK高手！';
+      } else if (percentage >= 70) {
+        rank = '高级';
+        emoji = '⭐';
+        message = '继续加油！';
+      } else if (percentage >= 50) {
+        rank = '中级';
+        emoji = '💎';
+        message = '再接再厉！';
+      } else {
+        rank = '初级';
+        emoji = '🌱';
+        message = '多加练习！';
+      }
+      
+      app.innerHTML = `
+        <div class="flex flex-col items-center justify-center min-h-full text-center p-8">
+          <div class="hero-glow rounded-3xl p-8 bg-gray-900/90 border border-cyan-500/50 max-w-md w-full">
+            <h2 class="game-title text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-orange-400 to-yellow-400 mb-6">
+              游戏结束！
+            </h2>
+            <div class="text-8xl mb-4">${emoji}</div>
+            <p class="text-2xl text-cyan-300 mb-2">${rank}</p>
+            <p class="text-white/80 mb-6">${message}</p>
+            <div class="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-400 mb-2">
+              ${score} / ${maxScore}
+            </div>
+            <p class="text-white/60 mb-8">分数 Score</p>
+            <button onclick="restartGame()" class="btn-ml px-8 py-4 rounded-xl text-white font-bold text-lg">
+              🔄 再玩一次
+            </button>
+          </div>
+        </div>
+      `;
+      createConfetti();
+    }
+
+    function restartGame() {
+      location.reload();
+    }
+
+    function createConfetti() {
+      const colors = ['#8a2be2', '#00d4ff', '#ffd700', '#ff6b6b', '#4ade80'];
+      for (let i = 0; i < 50; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = Math.random() * 100 + 'vw';
+        confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.animationDelay = Math.random() * 2 + 's';
+        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+        document.body.appendChild(confetti);
+        setTimeout(() => confetti.remove(), 3000);
+      }
+    }
+
+    function onConfigChange(newConfig) {
+      config = { ...config, ...newConfig };
+      const mainTitle = document.getElementById('mainTitle');
+      const instruction = document.getElementById('instruction');
+      
+      if (mainTitle && config.main_title) {
+        mainTitle.textContent = config.main_title;
+      }
+      if (instruction && config.instruction_text) {
+        instruction.innerHTML = `📝 ${config.instruction_text}`;
+      }
+    }
+
+    function mapToCapabilities() {
+      return {
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ["main_title", config.main_title || defaultConfig.main_title],
+        ["instruction_text", config.instruction_text || defaultConfig.instruction_text]
+      ]);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setupDropZone();
+      loadQuestion();
+      
+      document.getElementById('checkBtn').addEventListener('click', checkAnswer);
+      document.getElementById('hintBtn').addEventListener('click', showHint);
+      document.getElementById('resetBtn').addEventListener('click', resetQuestion);
+      document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+    });
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c9e99f09776fd13',t:'MTc3MDQyMjM2Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
